@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Güneş'in Doğum Günü Oyunu 🎈🎂</title>
+  <style>
+    body {
+      margin: 0; padding: 0;
+      background: linear-gradient(to top, #ffe8a1, #ffbb98);
+      overflow: hidden;
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      user-select: none;
+      position: relative;
+      height: 100vh;
+    }
+    #gameArea {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .balloon {
+      position: absolute;
+      bottom: -100px;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      width: 60px;
+      height: 80px;
+      background: red;
+      animation-timing-function: linear;
+      user-select: none;
+    }
+    .string {
+      position: absolute;
+      bottom: -10px;
+      width: 2px;
+      height: 40px;
+      background: #3333;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 2px;
+    }
+    #score {
+      position: fixed;
+      top: 10px;
+      right: 20px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #444;
+      background: #fff8;
+      padding: 8px 16px;
+      border-radius: 10px;
+      z-index: 1000;
+      user-select: none;
+    }
+    #message {
+      position: fixed;
+      top: 40%;
+      width: 100%;
+      text-align: center;
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #c94f6d;
+      text-shadow: 1px 1px 2px #fff;
+      user-select: none;
+      display: none;
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+  <div id="gameArea"></div>
+  <div id="score">Puan: 0</div>
+  <div id="message">🎉 İyi ki doğdun Güneş! 🎂🌞</div>
+
+  <audio id="bgMusic" loop src="https://cdn.pixabay.com/download/audio/2022/02/17/audio_1ee329355e.mp3?filename=happy-birthday-song-11293.mp3"></audio>
+
+  <script>
+    const gameArea = document.getElementById('gameArea');
+    const scoreEl = document.getElementById('score');
+    const messageEl = document.getElementById('message');
+    const bgMusic = document.getElementById('bgMusic');
+    let score = 0;
+    let balloonCount = 0;
+    const maxScore = 20;
+
+    // Başlat arka plan müziği (tarayıcı izin verirse)
+    function startMusic() {
+      bgMusic.volume = 0.3;
+      bgMusic.play().catch(() => {
+        // Kullanıcı etkileşimi olmadan çalma izin verilmez
+      });
+    }
+
+    // Rastgele renk oluştur
+    function randomColor() {
+      return `hsl(${Math.floor(Math.random() * 360)}, 70%, 70%)`;
+    }
+
+    // Balon oluştur
+    function createBalloon() {
+      if(score >= maxScore) return;
+
+      const balloon = document.createElement('div');
+      balloon.classList.add('balloon');
+      balloon.style.left = Math.random() * (window.innerWidth - 60) + 'px';
+      balloon.style.background = randomColor();
+
+      const string = document.createElement('div');
+      string.classList.add('string');
+      balloon.appendChild(string);
+
+      const speed = 8000 + Math.random() * 6000;
+      balloon.style.animation = `floatUp ${speed}ms linear forwards`;
+
+      // Animasyon tanımı (JS'de değil, style tag'ine ekle)
+      balloon.style.setProperty('--speed', speed);
+
+      gameArea.appendChild(balloon);
+      balloonCount++;
+
+      // Yukarı doğru hareket ettir
+      balloon.animate([
+        { transform: 'translateY(0)' },
+        { transform: `translateY(-${window.innerHeight + 100}px)` }
+      ], {
+        duration: speed,
+        easing: 'linear',
+        fill: 'forwards'
+      });
+
+      // Balona tıklayınca patlat
+      balloon.addEventListener('click', () => {
+        if(score >= maxScore) return;
+        score++;
+        scoreEl.textContent = `Puan: ${score}`;
+        balloonCount--;
+
+        // Balon patlama efekti
+        balloon.style.transition = 'transform 0.3s ease-out, opacity 0.3s ease-out';
+        balloon.style.transform = 'scale(0)';
+        balloon.style.opacity = '0';
+
+        setTimeout(() => {
+          balloon.remove();
+        }, 300);
+
+        if(score >= maxScore) {
+          showMessage();
+        }
+      });
+
+      // Balon ekran dışına çıkınca sil
+      setTimeout(() => {
+        if(gameArea.contains(balloon)) {
+          balloon.remove();
+          balloonCount--;
+        }
+      }, speed);
+    }
+
+    // Mesaj göster
+    function showMessage() {
+      messageEl.style.display = 'block';
+      bgMusic.pause();
+    }
+
+    // Her 800ms’de yeni balon oluştur
+    function gameLoop() {
+      if(score < maxScore) {
+        createBalloon();
+      }
+      requestAnimationFrame(() => {
+        setTimeout(gameLoop, 800);
+      });
+    }
+
+    // Sayfa yüklendiğinde
+    window.onload = () => {
+      startMusic();
+      gameLoop();
+    };
+
+  </script>
+
+</body>
+</html>
